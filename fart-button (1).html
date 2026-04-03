@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>THE FART BUTTON</title>
+  <link href="https://fonts.googleapis.com/css2?family=Boogaloo&family=Fredoka+One&display=swap" rel="stylesheet"/>
+  <style>
+    :root{--brown:#795548;--light-brown:#a1887f;--cream:#fff9c4;--dark-green:#2e7d32;}
+    *{margin:0;padding:0;box-sizing:border-box;}
+    body{min-height:100vh;background-color:#e8f5e9;background-image:radial-gradient(circle at 20% 20%,rgba(255,235,59,.3) 0%,transparent 50%),radial-gradient(circle at 80% 80%,rgba(76,175,80,.3) 0%,transparent 50%);display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:'Fredoka One',cursive;overflow:hidden;position:relative;}
+    .poop-bg{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden;}
+    .poop-float{position:absolute;opacity:.1;animation:floatUp linear infinite;bottom:-60px;}
+    @keyframes floatUp{0%{transform:translateY(0) rotate(0);opacity:.1}100%{transform:translateY(-110vh) rotate(360deg);opacity:0}}
+    .container{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:20px;padding:40px 20px;}
+    h1{font-family:'Boogaloo',cursive;font-size:clamp(2.5rem,8vw,5rem);color:var(--brown);text-shadow:4px 4px 0 var(--light-brown),6px 6px 0 rgba(0,0,0,.1);letter-spacing:2px;text-align:center;animation:wobble 3s ease-in-out infinite;}
+    @keyframes wobble{0%,100%{transform:rotate(-1deg)}50%{transform:rotate(1deg)}}
+    .subtitle{font-size:clamp(1rem,3vw,1.4rem);color:var(--dark-green);text-align:center;opacity:.85;}
+    .fart-btn{position:relative;cursor:pointer;border:none;outline:none;background:none;padding:0;margin:20px 0;animation:idle-bounce 2s ease-in-out infinite;}
+    @keyframes idle-bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+    .btn-inner{width:clamp(160px,35vw,240px);height:clamp(160px,35vw,240px);border-radius:50%;background:radial-gradient(circle at 35% 35%,#ff7043,#d32f2f);box-shadow:0 8px 0 #b71c1c,0 12px 20px rgba(0,0,0,.3),inset 0 -4px 8px rgba(0,0,0,.2),inset 0 4px 8px rgba(255,255,255,.15);display:flex;align-items:center;justify-content:center;flex-direction:column;transition:transform .08s,box-shadow .08s;border:4px solid #b71c1c;}
+    .fart-btn:active .btn-inner{transform:translateY(6px);box-shadow:0 2px 0 #b71c1c,0 4px 10px rgba(0,0,0,.3),inset 0 -2px 4px rgba(0,0,0,.2);}
+    .btn-emoji{font-size:clamp(3rem,8vw,5rem);line-height:1;filter:drop-shadow(2px 2px 4px rgba(0,0,0,.3));}
+    .btn-label{font-family:'Boogaloo',cursive;font-size:clamp(1.2rem,3vw,1.8rem);color:white;text-shadow:2px 2px 0 rgba(0,0,0,.3);letter-spacing:1px;margin-top:4px;}
+    .sound-name{font-family:'Boogaloo',cursive;font-size:clamp(1.3rem,4vw,2rem);color:var(--brown);background:var(--cream);border:3px solid var(--light-brown);border-radius:20px;padding:10px 28px;min-width:280px;text-align:center;min-height:55px;display:flex;align-items:center;justify-content:center;box-shadow:3px 3px 0 var(--light-brown);}
+    .sound-name.pop{animation:namePop .4s cubic-bezier(.36,.07,.19,.97);}
+    @keyframes namePop{0%{transform:scale(1)}30%{transform:scale(1.12) rotate(-2deg)}60%{transform:scale(.95) rotate(1deg)}100%{transform:scale(1)}}
+    .counter{font-family:'Boogaloo',cursive;font-size:1.1rem;color:var(--dark-green);opacity:.8;}
+    .stink-container{position:fixed;pointer-events:none;z-index:10;inset:0;overflow:hidden;}
+    .stink-line{position:absolute;font-size:1.5rem;animation:stinkFly 1.2s ease-out forwards;}
+    @keyframes stinkFly{0%{opacity:1;transform:translate(0,0) scale(1)}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(1.8) rotate(var(--rot))}}
+    .fart-text{position:fixed;font-family:'Boogaloo',cursive;font-size:3rem;color:var(--brown);text-shadow:3px 3px 0 var(--light-brown);pointer-events:none;z-index:20;animation:fartTextFly 1.5s ease-out forwards;}
+    @keyframes fartTextFly{0%{opacity:1;transform:translateY(0) scale(.5)}20%{transform:translateY(-20px) scale(1.2);opacity:1}100%{transform:translateY(-120px) scale(.8);opacity:0}}
+    .fart-btn.shake{animation:btnShake .5s ease-out,idle-bounce 2s ease-in-out .5s infinite;}
+    @keyframes btnShake{0%,100%{transform:translateY(0) rotate(0)}15%{transform:translateY(-5px) rotate(-4deg)}30%{transform:translateY(3px) rotate(3deg)}45%{transform:translateY(-3px) rotate(-2deg)}60%{transform:translateY(2px) rotate(2deg)}75%{transform:translateY(-1px) rotate(-1deg)}}
+    .flash{position:fixed;inset:0;background:rgba(76,175,80,.15);pointer-events:none;z-index:5;animation:flashOut .4s ease-out forwards;}
+    @keyframes flashOut{0%{opacity:1}100%{opacity:0}}
+  </style>
+</head>
+<body>
+<div class="poop-bg" id="poopBg"></div>
+<div class="stink-container" id="stinkContainer"></div>
+<div class="container">
+  <h1>💨 THE FART BUTTON 💨</h1>
+  <p class="subtitle">Every press is a surprise. You have been warned.</p>
+  <button class="fart-btn" id="fartBtn" onclick="playFart()" aria-label="Fart Button">
+    <div class="btn-inner">
+      <span class="btn-emoji">💩</span>
+      <span class="btn-label">PRESS ME</span>
+    </div>
+  </button>
+  <div class="sound-name" id="soundName">👆 Go on. Press it.</div>
+  <div class="counter" id="counter"></div>
+</div>
+<script>
+// ── Floating bg ───────────────────────────────────────────────
+const poopBg=document.getElementById('poopBg');
+['💩','💨','🤢','😬','😅','🤣'].forEach((e,_,a)=>{
+  for(let i=0;i<3;i++){
+    const el=document.createElement('div');el.className='poop-float';
+    el.textContent=a[Math.floor(Math.random()*a.length)];
+    el.style.cssText=`left:${Math.random()*100}%;font-size:${1.2+Math.random()*1.5}rem;animation-duration:${8+Math.random()*14}s;animation-delay:${Math.random()*10}s`;
+    poopBg.appendChild(el);
+  }
+});
+
+// ══════════════════════════════════════════════════════════════
+//  AUDIO ENGINE  —  oscillator-based membrane model
+//
+//  Real farts = a vibrating sphincter (like blowing a raspberry).
+//  Model: distorted low-freq oscillator (the membrane) mixed with
+//  filtered noise (escaping air) + pitch glide + LFO wobble.
+// ══════════════════════════════════════════════════════════════
+const AC=window.AudioContext||window.webkitAudioContext;
+let ctx=null;
+function getCtx(){if(!ctx)ctx=new AC();if(ctx.state==='suspended')ctx.resume();return ctx;}
+
+// White noise buffer
+function mkNoise(ac,dur){
+  const len=Math.ceil(ac.sampleRate*(dur+.1));
+  const buf=ac.createBuffer(1,len,ac.sampleRate);
+  const d=buf.getChannelData(0);
+  for(let i=0;i<len;i++)d[i]=Math.random()*2-1;
+  return buf;
+}
+
+// Soft-clip distortion curve — makes oscillator sound buzzy/organic
+function distCurve(amount){
+  const n=512,c=new Float32Array(n);
+  for(let i=0;i<n;i++){
+    const x=(i*2)/n-1;
+    c[i]=(Math.PI+amount)*x/(Math.PI+amount*Math.abs(x));
+  }
+  return c;
+}
+
+/**
+ * fartSynth — the core synthesizer
+ *
+ * @param {AudioContext} ac
+ * @param {object} p
+ *   oscFreq    Hz  oscillator start frequency (the membrane vibration rate)
+ *   oscEnd     Hz  oscillator pitch glides down to here by end
+ *   oscType        'sawtooth'|'square'  (saw=buzzy, square=richer)
+ *   distAmt        waveshaper drive 50–400 (higher=rougher)
+ *   bpFreq     Hz  bandpass center for tonal shaping
+ *   bpQ            bandpass resonance 1–8
+ *   lfoRate    Hz  pitch wobble speed (gives organic irregularity)
+ *   lfoDepth   Hz  how far the wobble swings the pitch
+ *   noiseAmt       0–1 mix of filtered noise (air component)
+ *   dur        s   total duration
+ *   gain           master level
+ *   atk        s   attack time
+ *   decayAt        fraction through dur where decay starts
+ *   lpFreq     Hz  final low-pass (cuts harsh overtones)
+ * @param {number} when  seconds offset from now
+ */
+function fartSynth(ac,p,when=0){
+  const now=ac.currentTime+when;
+  const{
+    oscFreq=55,oscEnd=28,oscType='sawtooth',
+    distAmt=180,bpFreq=160,bpQ=3.5,
+    lfoRate=9,lfoDepth=12,
+    noiseAmt=0.35,
+    dur=0.55,gain=1.0,atk=0.012,decayAt=0.58,
+    lpFreq=1200
+  }=p;
+
+  // ── Oscillator (membrane vibration) ──
+  const osc=ac.createOscillator();
+  osc.type=oscType;
+  osc.frequency.setValueAtTime(oscFreq,now);
+  osc.frequency.exponentialRampToValueAtTime(Math.max(oscEnd,8),now+dur);
+
+  // Pitch LFO — organic irregularity
+  const lfo=ac.createOscillator();
+  lfo.type='sine';
+  lfo.frequency.value=lfoRate;
+  const lfoG=ac.createGain();
+  lfoG.gain.value=lfoDepth;
+  lfo.connect(lfoG);lfoG.connect(osc.frequency);
+
+  // Waveshaper — KEY: turns clean oscillator into buzzy/farty membrane sound
+  const ws=ac.createWaveShaper();
+  ws.curve=distCurve(distAmt);
+  ws.oversample='4x';
+
+  // Bandpass — sculpts the buzz into human-body resonance range
+  const bp=ac.createBiquadFilter();
+  bp.type='bandpass';
+  bp.frequency.value=bpFreq;
+  bp.Q.value=bpQ;
+
+  // Low-pass — remove painful highs from distortion
+  const lp=ac.createBiquadFilter();
+  lp.type='lowpass';
+  lp.frequency.value=lpFreq;
+
+  // ── Noise (escaping air / wet texture) ──
+  const nSrc=ac.createBufferSource();
+  nSrc.buffer=mkNoise(ac,dur);
+  const nHp=ac.createBiquadFilter();nHp.type='highpass';nHp.frequency.value=80;
+  const nBp=ac.createBiquadFilter();nBp.type='bandpass';nBp.frequency.value=bpFreq*1.3;nBp.Q.value=2;
+  const nG=ac.createGain();nG.gain.value=noiseAmt;
+
+  // ── Master envelope ──
+  const env=ac.createGain();
+  env.gain.setValueAtTime(0.001,now);
+  env.gain.linearRampToValueAtTime(gain,now+atk);
+  env.gain.setValueAtTime(gain,now+dur*decayAt);
+  env.gain.exponentialRampToValueAtTime(0.001,now+dur);
+
+  // Compressor — punches it up
+  const cmp=ac.createDynamicsCompressor();
+  cmp.threshold.value=-16;cmp.ratio.value=7;cmp.attack.value=0.003;
+
+  // ── Routing ──
+  osc.connect(ws);ws.connect(bp);bp.connect(lp);lp.connect(env);
+  nSrc.connect(nHp);nHp.connect(nBp);nBp.connect(nG);nG.connect(env);
+  env.connect(cmp);cmp.connect(ac.destination);
+
+  osc.start(now);osc.stop(now+dur+.1);
+  lfo.start(now);lfo.stop(now+dur+.1);
+  nSrc.start(now);nSrc.stop(now+dur+.1);
+}
+
+// ══════════════════════════════════════════════════════════════
+//  FART LIBRARY
+// ══════════════════════════════════════════════════════════════
+const fartSounds=[
+  {
+    name:"💨 The Classic Ripper",
+    play(ac){
+      fartSynth(ac,{oscFreq:62,oscEnd:30,oscType:'sawtooth',distAmt:220,bpFreq:165,bpQ:3,lfoRate:11,lfoDepth:14,noiseAmt:.3,dur:.6,gain:1.0,atk:.01,decayAt:.55,lpFreq:1100});
+    }
+  },
+  {
+    name:"🌪️ The Long Haul",
+    play(ac){
+      fartSynth(ac,{oscFreq:52,oscEnd:22,oscType:'sawtooth',distAmt:190,bpFreq:140,bpQ:2.5,lfoRate:7,lfoDepth:10,noiseAmt:.28,dur:2.6,gain:.95,atk:.025,decayAt:.72,lpFreq:900});
+    }
+  },
+  {
+    name:"💣 The Wet One",
+    play(ac){
+      // Staccato bursts — higher freq, more noise, wetter
+      [{s:0,f:95,e:50,d:.11,n:.6},{s:.13,f:85,e:45,d:.09,n:.65},{s:.24,f:100,e:55,d:.13,n:.6},{s:.39,f:78,e:42,d:.08,n:.7},{s:.49,f:92,e:48,d:.11,n:.62}]
+      .forEach(b=>fartSynth(ac,{oscFreq:b.f,oscEnd:b.e,oscType:'square',distAmt:280,bpFreq:190,bpQ:4.5,lfoRate:18,lfoDepth:20,noiseAmt:b.n,dur:b.d,gain:1.05,atk:.006,decayAt:.45,lpFreq:1400},b.s));
+    }
+  },
+  {
+    name:"🏋️ The Strained Release",
+    play(ac){
+      // Short squeeze...
+      fartSynth(ac,{oscFreq:75,oscEnd:55,oscType:'square',distAmt:300,bpFreq:200,bpQ:5,lfoRate:20,lfoDepth:18,noiseAmt:.4,dur:.15,gain:.55,atk:.018,decayAt:.5,lpFreq:1200});
+      // ...then the real one
+      fartSynth(ac,{oscFreq:60,oscEnd:25,oscType:'sawtooth',distAmt:210,bpFreq:155,bpQ:3,lfoRate:10,lfoDepth:12,noiseAmt:.3,dur:.75,gain:1.15,atk:.01,decayAt:.6,lpFreq:1000},.22);
+    }
+  },
+  {
+    name:"🔥 The One-Cheek Sneak",
+    play(ac){
+      fartSynth(ac,{oscFreq:110,oscEnd:70,oscType:'sawtooth',distAmt:120,bpFreq:240,bpQ:7,lfoRate:15,lfoDepth:8,noiseAmt:.2,dur:.2,gain:.5,atk:.015,decayAt:.4,lpFreq:1500});
+    }
+  },
+  {
+    name:"🌬️ The Silent But Deadly",
+    play(ac){
+      // Very quiet, barely-there, high-pitched thin leak
+      fartSynth(ac,{oscFreq:140,oscEnd:110,oscType:'sawtooth',distAmt:60,bpFreq:280,bpQ:9,lfoRate:5,lfoDepth:5,noiseAmt:.15,dur:2.0,gain:.25,atk:.2,decayAt:.85,lpFreq:600});
+    }
+  },
+  {
+    name:"🎈 The Balloon Leak",
+    play(ac){
+      // Starts high and whines down fast
+      fartSynth(ac,{oscFreq:200,oscEnd:40,oscType:'sawtooth',distAmt:150,bpFreq:300,bpQ:8,lfoRate:20,lfoDepth:25,noiseAmt:.22,dur:1.2,gain:.9,atk:.008,decayAt:.5,lpFreq:1600});
+    }
+  },
+  {
+    name:"🐘 The Elephant",
+    play(ac){
+      fartSynth(ac,{oscFreq:35,oscEnd:18,oscType:'square',distAmt:350,bpFreq:90,bpQ:2,lfoRate:6,lfoDepth:8,noiseAmt:.25,dur:2.2,gain:1.4,atk:.04,decayAt:.65,lpFreq:650});
+    }
+  },
+  {
+    name:"🚀 The Machine Gun",
+    play(ac){
+      for(let i=0;i<9;i++)
+        fartSynth(ac,{oscFreq:65+i*5,oscEnd:35,oscType:'sawtooth',distAmt:240,bpFreq:160,bpQ:3.5,lfoRate:12,lfoDepth:10,noiseAmt:.3,dur:.09,gain:1.0,atk:.005,decayAt:.4,lpFreq:1000},i*.095);
+    }
+  },
+  {
+    name:"🧸 The Baby Toot",
+    play(ac){
+      fartSynth(ac,{oscFreq:130,oscEnd:80,oscType:'sawtooth',distAmt:100,bpFreq:260,bpQ:8,lfoRate:14,lfoDepth:10,noiseAmt:.18,dur:.16,gain:.45,atk:.01,decayAt:.5,lpFreq:1400});
+    }
+  },
+  {
+    name:"🫧 The Bubbly",
+    play(ac){
+      for(let i=0;i<7;i++){
+        const f=50+Math.random()*40;
+        fartSynth(ac,{oscFreq:f,oscEnd:f*.55,oscType:'square',distAmt:260+Math.random()*80,bpFreq:170+Math.random()*60,bpQ:4+Math.random()*2,lfoRate:15+Math.random()*10,lfoDepth:14,noiseAmt:.5+Math.random()*.2,dur:.08+Math.random()*.1,gain:.9,atk:.007,decayAt:.45,lpFreq:1200},i*(.06+Math.random()*.055));
+      }
+    }
+  },
+  {
+    name:"😤 The Afterthought",
+    play(ac){
+      fartSynth(ac,{oscFreq:58,oscEnd:28,oscType:'sawtooth',distAmt:200,bpFreq:158,bpQ:3,lfoRate:10,lfoDepth:12,noiseAmt:.3,dur:.5,gain:1.0,atk:.012,decayAt:.55,lpFreq:1000});
+      // Little surprise at the end
+      fartSynth(ac,{oscFreq:105,oscEnd:65,oscType:'sawtooth',distAmt:130,bpFreq:230,bpQ:7,lfoRate:16,lfoDepth:9,noiseAmt:.2,dur:.14,gain:.44,atk:.01,decayAt:.45,lpFreq:1300},.68);
+    }
+  },
+];
+
+// ── UI Logic ──────────────────────────────────────────────────
+let pressCount=0,lastIdx=-1;
+const fartTexts=['PFFFFT!','BRAAAAP!','TOOT!','RIIIP!','PFFT!','BWAAAP!','SQUEAK!','BLUUURT!'];
+
+function playFart(){
+  const ac=getCtx();
+  let idx;
+  do{idx=Math.floor(Math.random()*fartSounds.length);}while(idx===lastIdx&&fartSounds.length>1);
+  lastIdx=idx;fartSounds[idx].play(ac);pressCount++;
+
+  const nameEl=document.getElementById('soundName');
+  nameEl.textContent=fartSounds[idx].name;
+  nameEl.classList.remove('pop');void nameEl.offsetWidth;nameEl.classList.add('pop');
+
+  document.getElementById('counter').textContent=
+    pressCount===1?'1 fart released into the world 🌍':`${pressCount} farts released into the world 🌍`;
+
+  const btn=document.getElementById('fartBtn');
+  btn.classList.remove('shake');void btn.offsetWidth;btn.classList.add('shake');
+
+  const flash=document.createElement('div');flash.className='flash';
+  document.body.appendChild(flash);setTimeout(()=>flash.remove(),400);
+  spawnStink();spawnFartText();
+}
+
+function spawnStink(){
+  const c=document.getElementById('stinkContainer');
+  const ems=['💨','🤢','😷','🌿','💚','✨'];
+  const r=document.getElementById('fartBtn').getBoundingClientRect();
+  const cx=r.left+r.width/2,cy=r.top+r.height/2;
+  for(let i=0;i<10;i++){
+    const el=document.createElement('div');el.className='stink-line';
+    el.textContent=ems[Math.floor(Math.random()*ems.length)];
+    const a=Math.random()*Math.PI*2,d=80+Math.random()*140;
+    el.style.left=cx+'px';el.style.top=cy+'px';
+    el.style.setProperty('--dx',(Math.cos(a)*d)+'px');
+    el.style.setProperty('--dy',(Math.sin(a)*d-60)+'px');
+    el.style.setProperty('--rot',(Math.random()*60-30)+'deg');
+    el.style.animationDelay=(Math.random()*.15)+'s';
+    c.appendChild(el);setTimeout(()=>el.remove(),1500);
+  }
+}
+
+function spawnFartText(){
+  const el=document.createElement('div');el.className='fart-text';
+  el.textContent=fartTexts[Math.floor(Math.random()*fartTexts.length)];
+  el.style.left=(15+Math.random()*60)+'vw';el.style.top='50vh';
+  el.style.transform=`rotate(${Math.random()*20-10}deg)`;
+  document.body.appendChild(el);setTimeout(()=>el.remove(),1500);
+}
+
+document.addEventListener('keydown',e=>{
+  if(e.code==='Space'||e.code==='Enter'){e.preventDefault();playFart();}
+});
+</script>
+</body>
+</html>
