@@ -151,8 +151,57 @@
 "use strict";
 const API = "https://api.sleeper.app/v1";
 
+// ── Expert consensus notes (2026 preseason) ─────────────────────
+// Directional tiers + flags gathered from ESPN, Yahoo, CBS Sports, NFL.com,
+// FantasyPros, Draft Sharks, Sharp Football, FTN, and Footballguys as of
+// 2026-08-23. This is consensus signal, NOT a scraped precise 1-300 rank —
+// treat tiers/notes as a guide on top of Sleeper's live crowd rank below,
+// and double check anything injury-flagged closer to your draft time.
+function normName(s){
+  return String(s||"").toLowerCase().replace(/[.'’]/g,"").replace(/\s+/g," ").trim();
+}
+const EXPERT_NOTES_RAW = {
+  "jahmyr gibbs": {pos:"RB", tier:1, note:"Consensus top-2 RB — bell-cow role, big-play juice."},
+  "bijan robinson": {pos:"RB", tier:1, note:"Consensus top-2 RB — led all RBs in catches/rec yards in 2025."},
+  "christian mccaffrey": {pos:"RB", tier:1, note:"Still top-3-overall-pick talent when healthy."},
+  "jonathan taylor": {pos:"RB", tier:1, note:"Workhorse volume, elite efficiency."},
+  "de'von achane": {pos:"RB", tier:2, note:"Explosive, pass-catching role."},
+  "james cook": {pos:"RB", tier:2, note:"Bills' lead back."},
+  "derrick henry": {pos:"RB", tier:2, note:"Continues to produce as a bell-cow in Baltimore."},
+  "chase brown": {pos:"RB", tier:2, note:"Bengals' lead back."},
+  "ja'marr chase": {pos:"WR", tier:1, note:"Consensus 1.01-caliber WR."},
+  "puka nacua": {pos:"WR", tier:1, note:"Led the NFL in yds/game in 2025 — many boards' WR1."},
+  "jaxon smith-njigba": {pos:"WR", tier:1, note:"Breakout WR1-caliber production in 2025."},
+  "amon-ra st brown": {pos:"WR", tier:1, note:"Elite target share, extremely durable."},
+  "devonta smith": {pos:"WR", tier:2, note:"Reliable weekly WR2/1."},
+  "malik nabers": {pos:"WR", tier:3, note:"⚠️ Coming off ACL/meniscus tear (2025 season ended after 4 games). Elite talent, real injury risk — check latest camp reports before you draft.", flag:true},
+  "josh allen": {pos:"QB", tier:1, note:"2025 QB1 — elite rushing floor plus a new top target (DJ Moore)."},
+  "lamar jackson": {pos:"QB", tier:1, note:"Elite rushing floor, top-of-board QB."},
+  "jalen hurts": {pos:"QB", tier:2, note:"MVP-caliber ceiling, some new-offense variance."},
+  "jayden daniels": {pos:"QB", tier:2, note:"MVP-caliber ceiling, coming off a down year."},
+  "dak prescott": {pos:"QB", tier:2, note:"Steady mid-tier QB1 production."},
+  "patrick mahomes": {pos:"QB", tier:2, note:"⚠️ Knee reportedly 'feels great', trending toward Week 1 — some camp risk to monitor.", flag:true},
+  "brock bowers": {pos:"TE", tier:1, note:"TE1 — target hog, worth a mid-2nd-round pick."},
+  "trey mcbride": {pos:"TE", tier:1, note:"Elite target volume in Arizona."},
+  "colston loveland": {pos:"TE", tier:1, note:"Rookie breakout, cracking the top TE tier."},
+  "tyler warren": {pos:"TE", tier:2, note:"Rookie with real weekly upside."},
+  "sam laporta": {pos:"TE", tier:2, note:"High-floor, high-target TE in Detroit's offense."},
+  "travis kelce": {pos:"TE", tier:3, note:"Slid outside the top 10 TEs on some 2026 boards — aging curve."},
+  "tucker kraft": {pos:"TE", tier:3, note:"⚠️ Coming off ACL — camp reports will decide his Week 1 role.", flag:true},
+  "isaiah likely": {pos:"TE", tier:3, note:"Streaky weekly upside."},
+  "chigoziem okonkwo": {pos:"TE", tier:3, note:"Streaky weekly upside."},
+  "dalton kincaid": {pos:"TE", tier:3, note:"Buffalo's receiving TE."},
+  "ricky pearsall": {pos:"WR", tier:9, note:"🚫 Ruled OUT for the entire 2026 season (PCL surgery) — do not draft.", flag:true, avoid:true},
+  "luther burden": {pos:"WR", tier:4, note:"⚠️ Expected to miss the preseason (groin) — Bears hopeful for Week 1.", flag:true},
+};
+const EXPERT_NOTES = {};
+Object.entries(EXPERT_NOTES_RAW).forEach(([k,v])=> EXPERT_NOTES[normName(k)] = v);
+
 // ── Global state ─────────────────────────────────────────────
 const state = {
+  prefs: (()=>{
+    try{ return JSON.parse(localStorage.getItem("sleeper_draft_prefs")||"{}"); }catch(e){ return {}; }
+  })(),
   leagueId: null,
   league: null,
   users: [],           // sleeper users
@@ -474,10 +523,11 @@ function myNeedsHTML(){
 }
 
 function availabilityPanelHTML(){
+  const prefs = state.prefs;
   return `
     <div class="panel">
       <h2>Best Available</h2>
-      <div class="msg warn">Ranked by Sleeper's internal relevance rank (a rough ADP-style proxy, not projections). Use it as a tiebreaker, not gospel — cross-check with your own rankings before you pick.</div>
+      <div class="msg warn">Base order is Sleeper's internal relevance rank (a rough ADP-style proxy). Rows with a Tier/Notes come from 2026 preseason consensus (ESPN, Yahoo, CBS, NFL.com, FantasyPros, Draft Sharks, Sharp Football, FTN, Footballguys — gathered 2026-08-23) and are sorted to the top. This is directional signal, not a scraped precise rank — cross-check anything injury-flagged (⚠️) closer to your pick.</div>
       <div class="avail-tools">
         <input type="search" id="availSearch" placeholder="Search player name…"/>
         <select id="availPos">
@@ -485,10 +535,16 @@ function availabilityPanelHTML(){
           <option value="QB">QB</option><option value="RB">RB</option><option value="WR">WR</option>
           <option value="TE">TE</option><option value="K">K</option><option value="DEF">DEF</option>
         </select>
+        <label style="display:flex;align-items:center;gap:5px;font-size:.82rem;">
+          <input type="checkbox" id="prefSuperflex" ${prefs.superflex?"checked":""}/> Superflex / 2QB
+        </label>
+        <label style="display:flex;align-items:center;gap:5px;font-size:.82rem;">
+          <input type="checkbox" id="prefTePremium" ${prefs.tePremium?"checked":""}/> TE Premium
+        </label>
       </div>
       <div class="avail-scroll">
         <table class="plist">
-          <thead><tr><th>#</th><th>Player</th><th>Pos</th><th>Team</th><th>Trend</th></tr></thead>
+          <thead><tr><th>#</th><th>Player</th><th>Pos</th><th>Team</th><th>Tier</th><th>Notes</th></tr></thead>
           <tbody id="availBody"></tbody>
         </table>
       </div>
@@ -498,8 +554,22 @@ function availabilityPanelHTML(){
 
 function bindAvailabilityHandlers(){
   const s = $("#availSearch"), p = $("#availPos");
+  const sf = $("#prefSuperflex"), tp = $("#prefTePremium");
   if(s) s.oninput = renderAvailability;
   if(p) p.onchange = renderAvailability;
+  if(sf) sf.onchange = ()=>{ state.prefs.superflex = sf.checked; savePrefs(); renderAvailability(); };
+  if(tp) tp.onchange = ()=>{ state.prefs.tePremium = tp.checked; savePrefs(); renderAvailability(); };
+}
+
+function savePrefs(){
+  try{ localStorage.setItem("sleeper_draft_prefs", JSON.stringify(state.prefs)); }catch(e){}
+}
+
+function adjustedTier(note, pos){
+  let t = note.tier;
+  if(state.prefs.superflex && pos==="QB") t -= 1.5;
+  if(state.prefs.tePremium && pos==="TE") t -= 1;
+  return t;
 }
 
 function renderAvailability(){
@@ -512,26 +582,44 @@ function renderAvailability(){
   let list = Object.entries(state.players)
     .filter(([pid,p]) => p.active !== false && p.fantasy_positions && p.fantasy_positions.length)
     .filter(([pid]) => !drafted.has(String(pid)))
-    .map(([pid,p]) => ({
-      pid, name: p.full_name || `${p.first_name||""} ${p.last_name||""}`.trim(),
-      pos: p.fantasy_positions[0], team: p.team || "FA",
-      rank: p.search_rank ?? 999999,
-    }));
+    .map(([pid,p]) => {
+      const name = p.full_name || `${p.first_name||""} ${p.last_name||""}`.trim();
+      return {
+        pid, name, pos: p.fantasy_positions[0], team: p.team || "FA",
+        rank: p.search_rank ?? 999999,
+        note: EXPERT_NOTES[normName(name)] || null,
+      };
+    });
 
   if(posFilter) list = list.filter(x=>x.pos===posFilter);
   if(q) list = list.filter(x=>x.name.toLowerCase().includes(q));
-  list.sort((a,b)=>a.rank-b.rank);
+
+  // Bucket: 0 = tiered & safe, 1 = untiered, 2 = tiered but flagged "avoid"
+  function bucket(x){
+    if(!x.note) return 1;
+    return x.note.avoid ? 2 : 0;
+  }
+  list.sort((a,b)=>{
+    const ba = bucket(a), bb = bucket(b);
+    if(ba !== bb) return ba - bb;
+    if(ba === 0){
+      const ta = adjustedTier(a.note, a.pos), tb = adjustedTier(b.note, b.pos);
+      if(ta !== tb) return ta - tb;
+    }
+    return a.rank - b.rank;
+  });
   list = list.slice(0, 150);
 
-  body.innerHTML = list.map((x,i)=>`
+  body.innerHTML = list.map(x=>`
     <tr>
       <td>${x.rank<999999?x.rank:"—"}</td>
       <td>${escapeHtml(x.name)}</td>
       <td><span class="pos-badge pos-${escapeHtml(x.pos)}">${escapeHtml(x.pos)}</span></td>
       <td>${escapeHtml(x.team)}</td>
-      <td>${state.trendingAdd.has(x.pid) ? '<span class="hot">🔥 hot add</span>' : ""}</td>
+      <td>${x.note ? `T${x.note.tier}` : ""}</td>
+      <td>${x.note ? `<span class="${x.note.flag?'hot':''}">${escapeHtml(x.note.note)}</span>` : (state.trendingAdd.has(x.pid) ? '<span class="hot">🔥 hot add</span>' : "")}</td>
     </tr>
-  `).join("") || `<tr><td colspan="5" class="empty-state">No players match.</td></tr>`;
+  `).join("") || `<tr><td colspan="6" class="empty-state">No players match.</td></tr>`;
 }
 
 // ── STANDINGS TAB ────────────────────────────────────────────
