@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Sleeper Draft Assistant — Macdonald's Farm</title>
+<link href="https://fonts.googleapis.com/css2?family=Boogaloo&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+<style>
+  :root{
+    --green:#2e7d32; --green-dark:#1b5e20; --green-light:#e8f5e9;
+    --amber:#f9a825; --red:#c62828; --blue:#1565c0; --purple:#6a1b9a; --gray:#546e7a;
+    --bg:#f4f6f4; --panel:#ffffff; --border:#dfe5df; --text:#1c2521; --muted:#65756d;
+    --shadow:0 1px 3px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.06);
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;}
+  header{background:linear-gradient(135deg,var(--green-dark),var(--green));color:#fff;padding:16px 20px;box-shadow:var(--shadow);}
+  header .top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;max-width:1400px;margin:0 auto;}
+  h1{font-family:'Boogaloo',cursive;font-size:1.7rem;letter-spacing:.5px;display:flex;align-items:center;gap:8px;}
+  .league-meta{font-size:.85rem;opacity:.9;}
+  .config-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
+  .config-row input{padding:7px 10px;border-radius:6px;border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.15);color:#fff;font-size:.85rem;min-width:220px;}
+  .config-row input::placeholder{color:rgba(255,255,255,.7);}
+  .config-row select{padding:7px 10px;border-radius:6px;border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.15);color:#fff;font-size:.85rem;}
+  .config-row select option{color:#000;}
+  button{cursor:pointer;font-family:inherit;}
+  .btn{background:#fff;color:var(--green-dark);border:none;border-radius:6px;padding:7px 14px;font-weight:600;font-size:.85rem;transition:transform .1s;}
+  .btn:hover{transform:translateY(-1px);}
+  .btn:active{transform:translateY(0);}
+  .btn.secondary{background:rgba(255,255,255,.15);color:#fff;border:1px solid rgba(255,255,255,.4);}
+  .status-line{font-size:.78rem;opacity:.85;margin-top:6px;}
+  .status-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;background:#9e9e9e;}
+  .status-dot.ok{background:#81c784;box-shadow:0 0 6px #81c784;}
+  .status-dot.err{background:#ef5350;}
+  nav{background:#fff;border-bottom:1px solid var(--border);position:sticky;top:0;z-index:5;}
+  nav .tabs{max-width:1400px;margin:0 auto;display:flex;overflow-x:auto;}
+  nav button.tab{background:none;border:none;padding:12px 18px;font-weight:600;font-size:.88rem;color:var(--muted);border-bottom:3px solid transparent;white-space:nowrap;}
+  nav button.tab.active{color:var(--green-dark);border-bottom-color:var(--green);}
+  main{max-width:1400px;margin:0 auto;padding:18px 20px 60px;}
+  .panel{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:16px;margin-bottom:16px;box-shadow:var(--shadow);}
+  .panel h2{font-size:1.05rem;margin-bottom:10px;color:var(--green-dark);}
+  .empty-state{color:var(--muted);font-size:.9rem;padding:20px;text-align:center;}
+  .msg{padding:10px 14px;border-radius:8px;font-size:.85rem;margin-bottom:14px;}
+  .msg.error{background:#ffebee;color:var(--red);border:1px solid #ffcdd2;}
+  .msg.info{background:#e3f2fd;color:var(--blue);border:1px solid #bbdefb;}
+  .msg.warn{background:#fff8e1;color:#8d6e00;border:1px solid #ffe0a3;}
+
+  /* Draft tab */
+  .draft-header{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center;margin-bottom:14px;}
+  .on-clock{background:linear-gradient(135deg,var(--amber),#ffb300);color:#3a2a00;padding:10px 16px;border-radius:8px;font-weight:700;font-size:.95rem;box-shadow:var(--shadow);}
+  .on-clock small{display:block;font-weight:500;font-size:.72rem;opacity:.85;}
+  .board-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:8px;}
+  table.board{border-collapse:collapse;width:100%;min-width:700px;}
+  table.board th, table.board td{border:1px solid var(--border);padding:6px 8px;font-size:.76rem;text-align:left;vertical-align:top;}
+  table.board th{background:var(--green-light);color:var(--green-dark);position:sticky;top:0;white-space:nowrap;}
+  table.board td.rnd{background:#fafafa;font-weight:700;color:var(--muted);width:36px;text-align:center;}
+  table.board td.pick{min-width:120px;}
+  table.board td.pick.mine{background:#fff8e1;}
+  table.board td.pick.empty{color:#c7ccc8;font-style:italic;}
+  .pos-badge{display:inline-block;font-size:.65rem;font-weight:700;color:#fff;border-radius:4px;padding:1px 5px;margin-right:4px;}
+  .pos-QB{background:var(--red);} .pos-RB{background:var(--green);} .pos-WR{background:var(--blue);}
+  .pos-TE{background:var(--amber);color:#3a2a00;} .pos-K{background:var(--purple);} .pos-DEF{background:var(--gray);}
+
+  .avail-tools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;}
+  .avail-tools input[type=search]{flex:1;min-width:160px;padding:7px 10px;border:1px solid var(--border);border-radius:6px;font-size:.85rem;}
+  .avail-tools select{padding:7px 10px;border:1px solid var(--border);border-radius:6px;font-size:.85rem;}
+  table.plist{border-collapse:collapse;width:100%;}
+  table.plist th{text-align:left;font-size:.72rem;color:var(--muted);padding:6px 8px;border-bottom:2px solid var(--border);position:sticky;top:0;background:#fff;}
+  table.plist td{padding:6px 8px;font-size:.83rem;border-bottom:1px solid #f0f0f0;}
+  table.plist tr:hover td{background:#f7faf7;}
+  .avail-scroll{max-height:480px;overflow-y:auto;}
+  .hot{color:var(--red);font-size:.75rem;}
+  .my-needs{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;}
+  .need-chip{font-size:.72rem;background:var(--green-light);color:var(--green-dark);border-radius:12px;padding:3px 10px;font-weight:600;}
+  .need-chip.filled{background:#eceff1;color:#90a4ae;text-decoration:line-through;}
+
+  /* Standings */
+  table.std{border-collapse:collapse;width:100%;}
+  table.std th{text-align:left;font-size:.75rem;color:var(--muted);padding:8px;border-bottom:2px solid var(--border);}
+  table.std td{padding:8px;font-size:.86rem;border-bottom:1px solid #f0f0f0;}
+  table.std tr.mine td{background:#fff8e1;font-weight:600;}
+
+  /* Rosters */
+  .roster-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;}
+  .roster-card{border:1px solid var(--border);border-radius:8px;padding:12px;}
+  .roster-card.mine{border-color:var(--amber);background:#fffdf5;}
+  .roster-card h3{font-size:.92rem;margin-bottom:6px;color:var(--green-dark);}
+  .roster-card ul{list-style:none;font-size:.8rem;}
+  .roster-card li{padding:2px 0;border-bottom:1px dashed #eee;}
+
+  /* Matchups */
+  .week-picker{display:flex;align-items:center;gap:8px;margin-bottom:12px;}
+  .matchup-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px;}
+  .matchup-card{border:1px solid var(--border);border-radius:8px;padding:12px;}
+  .mrow{display:flex;justify-content:space-between;padding:6px 0;font-size:.88rem;}
+  .mrow.mine{font-weight:700;color:var(--green-dark);}
+  .mrow .pts{font-family:'Boogaloo',cursive;font-size:1.1rem;}
+
+  /* Transactions */
+  .tx-item{border-bottom:1px solid #f0f0f0;padding:10px 0;font-size:.85rem;}
+  .tx-type{font-weight:700;font-size:.7rem;text-transform:uppercase;padding:2px 8px;border-radius:10px;margin-right:8px;}
+  .tx-type.trade{background:#ede7f6;color:var(--purple);}
+  .tx-type.waiver{background:#e3f2fd;color:var(--blue);}
+  .tx-type.free_agent{background:var(--green-light);color:var(--green-dark);}
+  .tx-add{color:var(--green-dark);} .tx-drop{color:var(--red);}
+
+  footer{text-align:center;color:var(--muted);font-size:.75rem;padding:20px;}
+  .spinner{display:inline-block;width:14px;height:14px;border:2px solid #cfd8cf;border-top-color:var(--green);border-radius:50%;animation:spin .7s linear infinite;vertical-align:middle;margin-right:6px;}
+  @keyframes spin{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="top">
+    <div>
+      <h1>🌾 Sleeper Draft Assistant</h1>
+      <div class="league-meta" id="leagueMeta">Not connected yet</div>
+    </div>
+    <div class="config-row">
+      <input id="leagueIdInput" type="text" placeholder="Sleeper League ID" value="1382445615438372864"/>
+      <select id="myTeamSelect"><option value="">My team…</option></select>
+      <button class="btn" id="loadBtn">Connect</button>
+      <button class="btn secondary" id="refreshBtn" title="Refresh current tab">↻ Refresh</button>
+    </div>
+  </div>
+  <div class="status-line" id="statusLine"><span class="status-dot" id="statusDot"></span><span id="statusText">Enter your league ID and click Connect.</span></div>
+</header>
+
+<nav>
+  <div class="tabs">
+    <button class="tab active" data-tab="draft">🏈 Draft</button>
+    <button class="tab" data-tab="standings">📊 Standings</button>
+    <button class="tab" data-tab="rosters">📋 Rosters</button>
+    <button class="tab" data-tab="matchups">🔥 Matchups</button>
+    <button class="tab" data-tab="transactions">🔁 Transactions</button>
+  </div>
+</nav>
+
+<main>
+  <div id="tab-draft" class="tab-content"></div>
+  <div id="tab-standings" class="tab-content" style="display:none;"></div>
+  <div id="tab-rosters" class="tab-content" style="display:none;"></div>
+  <div id="tab-matchups" class="tab-content" style="display:none;"></div>
+  <div id="tab-transactions" class="tab-content" style="display:none;"></div>
+</main>
+
+<footer>Talks directly to the public Sleeper API (api.sleeper.app) from your browser. No login, no key needed. Not affiliated with Sleeper.</footer>
+
+<script>
+"use strict";
+const API = "https://api.sleeper.app/v1";
+
+// ── Expert consensus notes (2026 preseason) ─────────────────────
+// Directional tiers + flags gathered from ESPN, Yahoo, CBS Sports, NFL.com,
+// FantasyPros, Draft Sharks, Sharp Football, FTN, and Footballguys as of
+// 2026-08-23. This is consensus signal, NOT a scraped precise 1-300 rank —
+// treat tiers/notes as a guide on top of Sleeper's live crowd rank below,
+// and double check anything injury-flagged closer to your draft time.
+function normName(s){
+  return String(s||"").toLowerCase().replace(/[.'’]/g,"").replace(/\s+/g," ").trim();
+}
+const EXPERT_NOTES_RAW = {
+  "jahmyr gibbs": {pos:"RB", tier:1, note:"Consensus top-2 RB — bell-cow role, big-play juice."},
+  "bijan robinson": {pos:"RB", tier:1, note:"Consensus top-2 RB — led all RBs in catches/rec yards in 2025."},
+  "christian mccaffrey": {pos:"RB", tier:1, note:"Still top-3-overall-pick talent when healthy."},
+  "jonathan taylor": {pos:"RB", tier:1, note:"Workhorse volume, elite efficiency."},
+  "de'von achane": {pos:"RB", tier:2, note:"Explosive, pass-catching role."},
+  "james cook": {pos:"RB", tier:2, note:"Bills' lead back."},
+  "derrick henry": {pos:"RB", tier:2, note:"Continues to produce as a bell-cow in Baltimore."},
+  "chase brown": {pos:"RB", tier:2, note:"Bengals' lead back."},
+  "ja'marr chase": {pos:"WR", tier:1, note:"Consensus 1.01-caliber WR."},
+  "puka nacua": {pos:"WR", tier:1, note:"Led the NFL in yds/game in 2025 — many boards' WR1."},
+  "jaxon smith-njigba": {pos:"WR", tier:1, note:"Breakout WR1-caliber production in 2025."},
+  "amon-ra st brown": {pos:"WR", tier:1, note:"Elite target share, extremely durable."},
+  "devonta smith": {pos:"WR", tier:2, note:"Reliable weekly WR2/1."},
+  "malik nabers": {pos:"WR", tier:3, note:"⚠️ Coming off ACL/meniscus tear (2025 season ended after 4 games). Elite talent, real injury risk — check latest camp reports before you draft.", flag:true},
+  "josh allen": {pos:"QB", tier:1, note:"2025 QB1 — elite rushing floor plus a new top target (DJ Moore)."},
+  "lamar jackson": {pos:"QB", tier:1, note:"Elite rushing floor, top-of-board QB."},
+  "jalen hurts": {pos:"QB", tier:2, note:"MVP-caliber ceiling, some new-offense variance."},
+  "jayden daniels": {pos:"QB", tier:2, note:"MVP-caliber ceiling, coming off a down year."},
+  "dak prescott": {pos:"QB", tier:2, note:"Steady mid-tier QB1 production."},
+  "patrick mahomes": {pos:"QB", tier:2, note:"⚠️ Knee reportedly 'feels great', trending toward Week 1 — some camp risk to monitor.", flag:true},
+  "brock bowers": {pos:"TE", tier:1, note:"TE1 — target hog, worth a mid-2nd-round pick."},
+  "trey mcbride": {pos:"TE", tier:1, note:"Elite target volume in Arizona."},
+  "colston loveland": {pos:"TE", tier:1, note:"Rookie breakout, cracking the top TE tier."},
+  "tyler warren": {pos:"TE", tier:2, note:"Rookie with real weekly upside."},
+  "sam laporta": {pos:"TE", tier:2, note:"High-floor, high-target TE in Detroit's offense."},
+  "travis kelce": {pos:"TE", tier:3, note:"Slid outside the top 10 TEs on some 2026 boards — aging curve."},
+  "tucker kraft": {pos:"TE", tier:3, note:"⚠️ Coming off ACL — camp reports will decide his Week 1 role.", flag:true},
+  "isaiah likely": {pos:"TE", tier:3, note:"Streaky weekly upside."},
+  "chigoziem okonkwo": {pos:"TE", tier:3, note:"Streaky weekly upside."},
+  "dalton kincaid": {pos:"TE", tier:3, note:"Buffalo's receiving TE."},
+  "ricky pearsall": {pos:"WR", tier:9, note:"🚫 Ruled OUT for the entire 2026 season (PCL surgery) — do not draft.", flag:true, avoid:true},
+  "luther burden": {pos:"WR", tier:4, note:"⚠️ Expected to miss the preseason (groin) — Bears hopeful for Week 1.", flag:true},
+};
+const EXPERT_NOTES = {};
+Object.entries(EXPERT_NOTES_RAW).forEach(([k,v])=> EXPERT_NOTES[normName(k)] = v);
+
+// ── Global state ─────────────────────────────────────────────
+const state = {
+  prefs: (()=>{
+    try{ return JSON.parse(localStorage.getItem("sleeper_draft_prefs")||"{}"); }catch(e){ return {}; }
+  })(),
+  leagueId: null,
+  league: null,
+  users: [],           // sleeper users
+  rosters: [],          // sleeper rosters
+  usersByUserId: {},
+  rosterByRosterId: {},
+  ownerOfRoster: {},     // roster_id -> user_id
+  teamNameByRosterId: {},// roster_id -> display team name
+  myRosterId: null,
+  players: null,        // full player dict {player_id: {...}}
+  playersLoadedAt: 0,
+  trendingAdd: new Set(),
+  draft: null,
+  picks: [],
+  nflState: null,
+  currentWeek: 1,
+  activeTab: "draft",
+  pollHandle: null,
+};
+
+function $(sel, root=document){ return root.querySelector(sel); }
+function $all(sel, root=document){ return Array.from(root.querySelectorAll(sel)); }
+function escapeHtml(s){ return String(s==null?"":s).replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+
+function setStatus(text, kind){
+  $("#statusText").textContent = text;
+  const dot = $("#statusDot");
+  dot.className = "status-dot" + (kind ? " " + kind : "");
+}
+
+async function fetchJSON(url){
+  const res = await fetch(url, {headers:{"Accept":"application/json"}});
+  if(!res.ok) throw new Error(`${url} → HTTP ${res.status}`);
+  return res.json();
+}
+
+// ── Player DB (cached) ───────────────────────────────────────
+async function ensurePlayers(){
+  const ONE_DAY = 24*60*60*1000;
+  try{
+    const cached = localStorage.getItem("sleeper_players_cache");
+    const cachedAt = Number(localStorage.getItem("sleeper_players_cache_at") || 0);
+    if(cached && (Date.now()-cachedAt) < ONE_DAY){
+      state.players = JSON.parse(cached);
+      state.playersLoadedAt = cachedAt;
+      return;
+    }
+  }catch(e){ /* ignore corrupt cache */ }
+
+  setStatus("Downloading NFL player database (first time only, ~5MB)…", "");
+  const data = await fetchJSON(`${API}/players/nfl`);
+  state.players = data;
+  state.playersLoadedAt = Date.now();
+  try{
+    localStorage.setItem("sleeper_players_cache", JSON.stringify(data));
+    localStorage.setItem("sleeper_players_cache_at", String(state.playersLoadedAt));
+  }catch(e){ /* quota exceeded — fine, just won't persist */ }
+}
+
+function playerLabel(pid){
+  if(pid === null || pid === undefined) return "—";
+  const p = state.players && state.players[pid];
+  if(!p) return `#${pid}`;
+  const name = p.full_name || `${p.first_name||""} ${p.last_name||""}`.trim() || `#${pid}`;
+  return name;
+}
+function playerMeta(pid){
+  const p = state.players && state.players[pid];
+  if(!p) return {pos:"", team:""};
+  return {pos: (p.fantasy_positions && p.fantasy_positions[0]) || p.position || "", team: p.team || "FA"};
+}
+
+async function loadTrending(){
+  try{
+    const add = await fetchJSON(`${API}/players/nfl/trending/add?lookback_hours=24&limit=40`);
+    state.trendingAdd = new Set(add.map(x=>x.player_id));
+  }catch(e){ /* non-critical */ }
+}
+
+// ── Load league ───────────────────────────────────────────────
+async function loadLeague(leagueId){
+  setStatus("Connecting to league…", "");
+  state.leagueId = leagueId;
+
+  const [league, users, rosters, nflState] = await Promise.all([
+    fetchJSON(`${API}/league/${leagueId}`),
+    fetchJSON(`${API}/league/${leagueId}/users`),
+    fetchJSON(`${API}/league/${leagueId}/rosters`),
+    fetchJSON(`${API}/state/nfl`).catch(()=>null),
+  ]);
+  if(!league) throw new Error("League not found. Double-check the League ID.");
+
+  state.league = league;
+  state.users = users || [];
+  state.rosters = rosters || [];
+  state.nflState = nflState;
+  state.currentWeek = (nflState && (nflState.display_week || nflState.week)) || 1;
+
+  state.usersByUserId = {};
+  users.forEach(u => state.usersByUserId[u.user_id] = u);
+
+  state.rosterByRosterId = {};
+  state.ownerOfRoster = {};
+  state.teamNameByRosterId = {};
+  (rosters||[]).forEach(r=>{
+    state.rosterByRosterId[r.roster_id] = r;
+    state.ownerOfRoster[r.roster_id] = r.owner_id;
+    const u = state.usersByUserId[r.owner_id];
+    const name = (u && u.metadata && u.metadata.team_name) || (u && u.display_name) || `Team ${r.roster_id}`;
+    state.teamNameByRosterId[r.roster_id] = name;
+  });
+
+  // Draft
+  try{
+    const drafts = await fetchJSON(`${API}/league/${leagueId}/drafts`);
+    if(drafts && drafts.length){
+      const draftId = drafts[0].draft_id;
+      const [draft, picks] = await Promise.all([
+        fetchJSON(`${API}/draft/${draftId}`),
+        fetchJSON(`${API}/draft/${draftId}/picks`).catch(()=>[]),
+      ]);
+      state.draft = draft;
+      state.picks = picks || [];
+    } else {
+      state.draft = null; state.picks = [];
+    }
+  }catch(e){ state.draft = null; state.picks = []; }
+
+  await Promise.all([ensurePlayers(), loadTrending()]);
+
+  $("#leagueMeta").textContent = `${league.name} · ${league.season} season · ${(league.total_rosters||users.length)} teams`;
+  populateMyTeamSelect();
+  setStatus(`Connected. Last updated ${new Date().toLocaleTimeString()}`, "ok");
+}
+
+function populateMyTeamSelect(){
+  const sel = $("#myTeamSelect");
+  const prevChoice = localStorage.getItem("sleeper_my_roster_id_" + state.leagueId);
+  sel.innerHTML = `<option value="">My team…</option>`;
+  const rostersSorted = [...state.rosters].sort((a,b)=>
+    state.teamNameByRosterId[a.roster_id].localeCompare(state.teamNameByRosterId[b.roster_id]));
+  rostersSorted.forEach(r=>{
+    const opt = document.createElement("option");
+    opt.value = r.roster_id;
+    opt.textContent = state.teamNameByRosterId[r.roster_id];
+    sel.appendChild(opt);
+  });
+
+  let chosen = prevChoice;
+  if(!chosen){
+    // auto-detect "Macdonald" in team name / display name
+    const match = state.rosters.find(r => /macdonald/i.test(state.teamNameByRosterId[r.roster_id]||""));
+    if(match) chosen = String(match.roster_id);
+  }
+  if(chosen){
+    sel.value = chosen;
+    state.myRosterId = Number(chosen);
+  }
+}
+
+// ── Tabs ─────────────────────────────────────────────────────
+function switchTab(tab){
+  state.activeTab = tab;
+  $all(".tab").forEach(b=> b.classList.toggle("active", b.dataset.tab===tab));
+  $all(".tab-content").forEach(el=> el.style.display = (el.id === "tab-"+tab) ? "" : "none");
+  renderActiveTab();
+  managePolling();
+}
+
+function renderActiveTab(){
+  if(!state.league){ return; }
+  if(state.activeTab==="draft") renderDraft();
+  else if(state.activeTab==="standings") renderStandings();
+  else if(state.activeTab==="rosters") renderRosters();
+  else if(state.activeTab==="matchups") renderMatchups();
+  else if(state.activeTab==="transactions") renderTransactions();
+}
+
+function managePolling(){
+  if(state.pollHandle){ clearInterval(state.pollHandle); state.pollHandle = null; }
+  if(state.activeTab==="draft" && state.draft && state.draft.status==="drafting"){
+    state.pollHandle = setInterval(async ()=>{
+      try{
+        state.picks = await fetchJSON(`${API}/draft/${state.draft.draft_id}/picks`);
+        renderDraft();
+        setStatus(`Live — last pick check ${new Date().toLocaleTimeString()}`, "ok");
+      }catch(e){ setStatus("Lost connection, retrying…", "err"); }
+    }, 5000);
+  } else if(state.activeTab==="matchups"){
+    state.pollHandle = setInterval(async ()=>{
+      try{ await renderMatchups(true); }catch(e){}
+    }, 30000);
+  }
+}
+
+// ── DRAFT TAB ────────────────────────────────────────────────
+function computeDraftSlots(){
+  // returns array of {slot, rosterId} in slot order 1..teams, and rounds count
+  const draft = state.draft;
+  const teams = (draft && draft.settings && draft.settings.teams) || state.rosters.length || 0;
+  const rounds = (draft && draft.settings && draft.settings.rounds) || 15;
+  const slotToRoster = (draft && draft.slot_to_roster_id) || {};
+  const slots = [];
+  for(let s=1;s<=teams;s++){
+    slots.push({slot:s, rosterId: slotToRoster[s] ?? slotToRoster[String(s)] ?? null});
+  }
+  return {teams, rounds, slots};
+}
+
+function pickAtPosition(round, slot){
+  return state.picks.find(p=>p.round===round && p.draft_slot===slot);
+}
+
+function nextPickInfo(teams, rounds, type){
+  const totalPicks = teams*rounds;
+  const made = state.picks.length;
+  if(made >= totalPicks) return null;
+  const pickNo = made+1;
+  const round = Math.ceil(pickNo/teams);
+  const idxInRound = pickNo - (round-1)*teams; // 1..teams
+  let slot;
+  if(type === "snake"){
+    slot = (round % 2 === 1) ? idxInRound : (teams - idxInRound + 1);
+  } else {
+    slot = idxInRound;
+  }
+  return {pickNo, round, slot};
+}
+
+function renderDraft(){
+  const el = $("#tab-draft");
+  if(!state.draft){
+    el.innerHTML = `<div class="panel"><div class="msg info">No draft found for this league yet. Once your commissioner creates/starts the draft in Sleeper, hit Refresh and it'll show up here.</div></div>` + availabilityPanelHTML();
+    bindAvailabilityHandlers();
+    renderAvailability();
+    return;
+  }
+  const {teams, rounds, slots} = computeDraftSlots();
+  const type = state.draft.type || "snake";
+  const statusLabel = {pre_draft:"Not started", drafting:"🔴 LIVE", paused:"Paused", complete:"Complete"}[state.draft.status] || state.draft.status;
+
+  let onClockHTML = "";
+  const nxt = nextPickInfo(teams, rounds, type);
+  if(nxt){
+    const rid = slots.find(s=>s.slot===nxt.slot)?.rosterId;
+    const teamName = rid ? (state.teamNameByRosterId[rid] || `Team ${rid}`) : `Slot ${nxt.slot}`;
+    const mine = state.myRosterId && rid===state.myRosterId;
+    onClockHTML = `<div class="on-clock">${mine?"🫵 YOU'RE ON THE CLOCK":`On the clock: ${escapeHtml(teamName)}`}<small>Pick ${nxt.pickNo} · Round ${nxt.round}</small></div>`;
+  } else if(state.draft.status==="complete"){
+    onClockHTML = `<div class="on-clock" style="background:#c8e6c9;">✅ Draft complete</div>`;
+  }
+
+  let head = `<tr><th>Rd</th>`;
+  slots.forEach(s=>{
+    const name = s.rosterId ? state.teamNameByRosterId[s.rosterId] : `Slot ${s.slot}`;
+    head += `<th>${escapeHtml(name||"")}</th>`;
+  });
+  head += `</tr>`;
+
+  let rows = "";
+  for(let r=1;r<=rounds;r++){
+    rows += `<tr><td class="rnd">${r}</td>`;
+    for(const s of slots){
+      const pick = pickAtPosition(r, s.slot);
+      const mine = state.myRosterId && s.rosterId===state.myRosterId;
+      if(pick && pick.player_id){
+        const meta = pick.metadata || {};
+        const pos = meta.position || playerMeta(pick.player_id).pos;
+        const name = (meta.first_name && meta.last_name) ? `${meta.first_name} ${meta.last_name}` : playerLabel(pick.player_id);
+        rows += `<td class="pick${mine?" mine":""}"><span class="pos-badge pos-${escapeHtml(pos)}">${escapeHtml(pos||"")}</span>${escapeHtml(name)}<br><small style="color:var(--muted)">${escapeHtml(meta.team||"")} · #${pick.pick_no}</small></td>`;
+      } else {
+        rows += `<td class="pick empty${mine?" mine":""}">—</td>`;
+      }
+    }
+    rows += `</tr>`;
+  }
+
+  el.innerHTML = `
+    <div class="panel">
+      <div class="draft-header">
+        <div><strong>${escapeHtml(state.league.name)}</strong> · ${escapeHtml(type)} draft · ${statusLabel}</div>
+        ${onClockHTML}
+      </div>
+      <div class="board-wrap"><table class="board"><thead>${head}</thead><tbody>${rows}</tbody></table></div>
+      ${myNeedsHTML()}
+    </div>
+    ${availabilityPanelHTML()}
+  `;
+  bindAvailabilityHandlers();
+  renderAvailability();
+}
+
+function myDraftedPositionCounts(){
+  const counts = {};
+  if(!state.myRosterId) return counts;
+  state.picks.filter(p=>p.roster_id===state.myRosterId).forEach(p=>{
+    const pos = (p.metadata && p.metadata.position) || playerMeta(p.player_id).pos || "?";
+    counts[pos] = (counts[pos]||0)+1;
+  });
+  return counts;
+}
+
+function myNeedsHTML(){
+  if(!state.myRosterId || !state.league) return "";
+  const positions = state.league.roster_positions || [];
+  const starterSlots = positions.filter(p=>!["BN","IR","TAXI"].includes(p));
+  const need = {};
+  starterSlots.forEach(p=>{
+    const key = (p==="FLEX") ? "FLEX" : p;
+    need[key] = (need[key]||0)+1;
+  });
+  const have = myDraftedPositionCounts();
+  const chips = Object.entries(need).map(([pos,count])=>{
+    const gotDirect = have[pos] || 0;
+    const filled = gotDirect >= count;
+    return `<span class="need-chip${filled?" filled":""}">${escapeHtml(pos)} ${gotDirect}/${count}</span>`;
+  }).join("");
+  return `<div class="my-needs"><strong style="font-size:.78rem;color:var(--muted);">My starter needs:</strong>${chips}</div>`;
+}
+
+function availabilityPanelHTML(){
+  const prefs = state.prefs;
+  return `
+    <div class="panel">
+      <h2>Best Available</h2>
+      <div class="msg warn">Base order is Sleeper's internal relevance rank (a rough ADP-style proxy). Rows with a Tier/Notes come from 2026 preseason consensus (ESPN, Yahoo, CBS, NFL.com, FantasyPros, Draft Sharks, Sharp Football, FTN, Footballguys — gathered 2026-08-23) and are sorted to the top. This is directional signal, not a scraped precise rank — cross-check anything injury-flagged (⚠️) closer to your pick.</div>
+      <div class="avail-tools">
+        <input type="search" id="availSearch" placeholder="Search player name…"/>
+        <select id="availPos">
+          <option value="">All positions</option>
+          <option value="QB">QB</option><option value="RB">RB</option><option value="WR">WR</option>
+          <option value="TE">TE</option><option value="K">K</option><option value="DEF">DEF</option>
+        </select>
+        <label style="display:flex;align-items:center;gap:5px;font-size:.82rem;">
+          <input type="checkbox" id="prefSuperflex" ${prefs.superflex?"checked":""}/> Superflex / 2QB
+        </label>
+        <label style="display:flex;align-items:center;gap:5px;font-size:.82rem;">
+          <input type="checkbox" id="prefTePremium" ${prefs.tePremium?"checked":""}/> TE Premium
+        </label>
+      </div>
+      <div class="avail-scroll">
+        <table class="plist">
+          <thead><tr><th>#</th><th>Player</th><th>Pos</th><th>Team</th><th>Tier</th><th>Notes</th></tr></thead>
+          <tbody id="availBody"></tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+function bindAvailabilityHandlers(){
+  const s = $("#availSearch"), p = $("#availPos");
+  const sf = $("#prefSuperflex"), tp = $("#prefTePremium");
+  if(s) s.oninput = renderAvailability;
+  if(p) p.onchange = renderAvailability;
+  if(sf) sf.onchange = ()=>{ state.prefs.superflex = sf.checked; savePrefs(); renderAvailability(); };
+  if(tp) tp.onchange = ()=>{ state.prefs.tePremium = tp.checked; savePrefs(); renderAvailability(); };
+}
+
+function savePrefs(){
+  try{ localStorage.setItem("sleeper_draft_prefs", JSON.stringify(state.prefs)); }catch(e){}
+}
+
+function adjustedTier(note, pos){
+  let t = note.tier;
+  if(state.prefs.superflex && pos==="QB") t -= 1.5;
+  if(state.prefs.tePremium && pos==="TE") t -= 1;
+  return t;
+}
+
+function renderAvailability(){
+  const body = $("#availBody");
+  if(!body || !state.players) return;
+  const drafted = new Set(state.picks.map(p=>String(p.player_id)));
+  const q = ($("#availSearch")?.value || "").toLowerCase().trim();
+  const posFilter = $("#availPos")?.value || "";
+
+  let list = Object.entries(state.players)
+    .filter(([pid,p]) => p.active !== false && p.fantasy_positions && p.fantasy_positions.length)
+    .filter(([pid]) => !drafted.has(String(pid)))
+    .map(([pid,p]) => {
+      const name = p.full_name || `${p.first_name||""} ${p.last_name||""}`.trim();
+      return {
+        pid, name, pos: p.fantasy_positions[0], team: p.team || "FA",
+        rank: p.search_rank ?? 999999,
+        note: EXPERT_NOTES[normName(name)] || null,
+      };
+    });
+
+  if(posFilter) list = list.filter(x=>x.pos===posFilter);
+  if(q) list = list.filter(x=>x.name.toLowerCase().includes(q));
+
+  // Bucket: 0 = tiered & safe, 1 = untiered, 2 = tiered but flagged "avoid"
+  function bucket(x){
+    if(!x.note) return 1;
+    return x.note.avoid ? 2 : 0;
+  }
+  list.sort((a,b)=>{
+    const ba = bucket(a), bb = bucket(b);
+    if(ba !== bb) return ba - bb;
+    if(ba === 0){
+      const ta = adjustedTier(a.note, a.pos), tb = adjustedTier(b.note, b.pos);
+      if(ta !== tb) return ta - tb;
+    }
+    return a.rank - b.rank;
+  });
+  list = list.slice(0, 150);
+
+  body.innerHTML = list.map(x=>`
+    <tr>
+      <td>${x.rank<999999?x.rank:"—"}</td>
+      <td>${escapeHtml(x.name)}</td>
+      <td><span class="pos-badge pos-${escapeHtml(x.pos)}">${escapeHtml(x.pos)}</span></td>
+      <td>${escapeHtml(x.team)}</td>
+      <td>${x.note ? `T${x.note.tier}` : ""}</td>
+      <td>${x.note ? `<span class="${x.note.flag?'hot':''}">${escapeHtml(x.note.note)}</span>` : (state.trendingAdd.has(x.pid) ? '<span class="hot">🔥 hot add</span>' : "")}</td>
+    </tr>
+  `).join("") || `<tr><td colspan="6" class="empty-state">No players match.</td></tr>`;
+}
+
+// ── STANDINGS TAB ────────────────────────────────────────────
+function renderStandings(){
+  const el = $("#tab-standings");
+  if(!state.rosters.length){ el.innerHTML = `<div class="panel"><div class="empty-state">No roster data yet.</div></div>`; return; }
+  const rows = [...state.rosters].sort((a,b)=>{
+    const aw=a.settings?.wins||0, bw=b.settings?.wins||0;
+    if(bw!==aw) return bw-aw;
+    const afpts = (a.settings?.fpts||0)+(a.settings?.fpts_decimal||0)/100;
+    const bfpts = (b.settings?.fpts||0)+(b.settings?.fpts_decimal||0)/100;
+    return bfpts-afpts;
+  }).map(r=>{
+    const s = r.settings || {};
+    const fpts = (s.fpts||0)+(s.fpts_decimal||0)/100;
+    const fptsAgainst = (s.fpts_against||0)+(s.fpts_against_decimal||0)/100;
+    const mine = r.roster_id === state.myRosterId;
+    return `<tr class="${mine?"mine":""}">
+      <td>${escapeHtml(state.teamNameByRosterId[r.roster_id])}</td>
+      <td>${s.wins||0}-${s.losses||0}${s.ties?("-"+s.ties):""}</td>
+      <td>${fpts.toFixed(1)}</td>
+      <td>${fptsAgainst.toFixed(1)}</td>
+    </tr>`;
+  }).join("");
+  el.innerHTML = `<div class="panel"><h2>Standings</h2><table class="std">
+    <thead><tr><th>Team</th><th>Record</th><th>PF</th><th>PA</th></tr></thead>
+    <tbody>${rows}</tbody></table></div>`;
+}
+
+// ── ROSTERS TAB ──────────────────────────────────────────────
+function renderRosters(){
+  const el = $("#tab-rosters");
+  if(!state.rosters.length){ el.innerHTML = `<div class="panel"><div class="empty-state">No roster data yet.</div></div>`; return; }
+  const cards = state.rosters.map(r=>{
+    const mine = r.roster_id === state.myRosterId;
+    const players = (r.players||[]).map(pid=>{
+      const meta = playerMeta(pid);
+      return `<li><span class="pos-badge pos-${escapeHtml(meta.pos)}">${escapeHtml(meta.pos)}</span>${escapeHtml(playerLabel(pid))} <small style="color:var(--muted)">${escapeHtml(meta.team)}</small></li>`;
+    }).join("") || `<li class="empty-state">No players yet — draft hasn't happened.</li>`;
+    return `<div class="roster-card${mine?" mine":""}">
+      <h3>${mine?"⭐ ":""}${escapeHtml(state.teamNameByRosterId[r.roster_id])}</h3>
+      <ul>${players}</ul>
+    </div>`;
+  }).join("");
+  el.innerHTML = `<div class="panel"><h2>Rosters</h2><div class="roster-grid">${cards}</div></div>`;
+}
+
+// ── MATCHUPS TAB ─────────────────────────────────────────────
+async function renderMatchups(silent){
+  const el = $("#tab-matchups");
+  if(!silent){
+    el.innerHTML = `<div class="panel"><div class="week-picker">
+      <label for="weekSelect">Week</label>
+      <select id="weekSelect">${Array.from({length:18},(_,i)=>i+1).map(w=>`<option value="${w}" ${w===state.currentWeek?"selected":""}>${w}</option>`).join("")}</select>
+      <button class="btn" id="weekLoadBtn" style="background:var(--green);color:#fff;">Load</button>
+    </div><div id="matchupBody"><div class="empty-state"><span class="spinner"></span>Loading matchups…</div></div></div>`;
+    $("#weekLoadBtn").onclick = ()=>{ state.currentWeek = Number($("#weekSelect").value); renderMatchups(); };
+  }
+  const week = state.currentWeek;
+  let data;
+  try{
+    data = await fetchJSON(`${API}/league/${state.leagueId}/matchups/${week}`);
+  }catch(e){
+    $("#matchupBody").innerHTML = `<div class="msg error">Couldn't load matchups for week ${week}.</div>`;
+    return;
+  }
+  if(!data || !data.length){
+    $("#matchupBody").innerHTML = `<div class="empty-state">No matchup data for week ${week} yet.</div>`;
+    return;
+  }
+  const byMatchup = {};
+  data.forEach(m=>{
+    (byMatchup[m.matchup_id] ||= []).push(m);
+  });
+  const cards = Object.values(byMatchup).map(pair=>{
+    const rows = pair.map(m=>{
+      const mine = m.roster_id === state.myRosterId;
+      return `<div class="mrow${mine?" mine":""}"><span>${escapeHtml(state.teamNameByRosterId[m.roster_id]||`Team ${m.roster_id}`)}</span><span class="pts">${(m.points||0).toFixed(2)}</span></div>`;
+    }).join("");
+    return `<div class="matchup-card">${rows}</div>`;
+  }).join("");
+  $("#matchupBody").innerHTML = `<div class="matchup-grid">${cards}</div>`;
+}
+
+// ── TRANSACTIONS TAB ─────────────────────────────────────────
+async function renderTransactions(){
+  const el = $("#tab-transactions");
+  el.innerHTML = `<div class="panel"><h2>Recent Transactions</h2><div id="txBody"><div class="empty-state"><span class="spinner"></span>Loading…</div></div></div>`;
+  const weeksToCheck = Array.from({length: Math.min(state.currentWeek,4)}, (_,i)=> state.currentWeek - i).filter(w=>w>=1);
+  if(weeksToCheck.length===0) weeksToCheck.push(1);
+  try{
+    const results = await Promise.all(weeksToCheck.map(w=>fetchJSON(`${API}/league/${state.leagueId}/transactions/${w}`).catch(()=>[])));
+    let txs = results.flat().filter(t=>t.status==="complete");
+    txs.sort((a,b)=> (b.status_updated||0) - (a.status_updated||0));
+    txs = txs.slice(0,40);
+    if(!txs.length){
+      $("#txBody").innerHTML = `<div class="empty-state">No transactions yet.</div>`;
+      return;
+    }
+    $("#txBody").innerHTML = txs.map(t=>{
+      const adds = t.adds ? Object.keys(t.adds).map(pid=>`<span class="tx-add">+ ${escapeHtml(playerLabel(pid))}</span>`).join("<br>") : "";
+      const drops = t.drops ? Object.keys(t.drops).map(pid=>`<span class="tx-drop">− ${escapeHtml(playerLabel(pid))}</span>`).join("<br>") : "";
+      const teams = (t.roster_ids||[]).map(rid=>state.teamNameByRosterId[rid]).join(", ");
+      const when = t.status_updated ? new Date(t.status_updated).toLocaleString() : "";
+      return `<div class="tx-item"><span class="tx-type ${escapeHtml(t.type)}">${escapeHtml(t.type)}</span>
+        <strong>${escapeHtml(teams)}</strong> <small style="color:var(--muted)">${when}</small><br>
+        ${adds}${adds&&drops?"<br>":""}${drops}</div>`;
+    }).join("");
+  }catch(e){
+    $("#txBody").innerHTML = `<div class="msg error">Couldn't load transactions.</div>`;
+  }
+}
+
+// ── Bootstrapping ────────────────────────────────────────────
+async function connect(){
+  const leagueId = $("#leagueIdInput").value.trim();
+  if(!leagueId){ setStatus("Enter a league ID first.", "err"); return; }
+  localStorage.setItem("sleeper_last_league_id", leagueId);
+  $("#loadBtn").disabled = true;
+  setStatus("Connecting…", "");
+  try{
+    await loadLeague(leagueId);
+    renderActiveTab();
+    managePolling();
+  }catch(e){
+    console.error(e);
+    setStatus("Failed: " + e.message, "err");
+    $("#tab-draft").innerHTML = `<div class="panel"><div class="msg error">${escapeHtml(e.message)}<br><br>Common causes: wrong League ID, or a network/CORS issue reaching api.sleeper.app. Try opening this file directly in your browser (not inside a restricted sandbox) and reloading.</div></div>`;
+  }finally{
+    $("#loadBtn").disabled = false;
+  }
+}
+
+$("#loadBtn").addEventListener("click", connect);
+$("#refreshBtn").addEventListener("click", async ()=>{
+  if(!state.leagueId){ connect(); return; }
+  try{
+    await loadLeague(state.leagueId);
+    renderActiveTab();
+    managePolling();
+  }catch(e){ setStatus("Refresh failed: "+e.message, "err"); }
+});
+$("#myTeamSelect").addEventListener("change", (e)=>{
+  state.myRosterId = e.target.value ? Number(e.target.value) : null;
+  if(state.leagueId) localStorage.setItem("sleeper_my_roster_id_"+state.leagueId, e.target.value);
+  renderActiveTab();
+});
+$all(".tab").forEach(btn=> btn.addEventListener("click", ()=> switchTab(btn.dataset.tab)));
+
+// Auto-load from last used league ID (or the prefilled one) on first paint
+window.addEventListener("DOMContentLoaded", ()=>{
+  const last = localStorage.getItem("sleeper_last_league_id");
+  if(last) $("#leagueIdInput").value = last;
+  connect();
+});
+</script>
+</body>
+</html>
